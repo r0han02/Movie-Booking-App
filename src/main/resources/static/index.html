@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MovieBookerz — Book your seat</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <button class="brand" type="button" data-nav="movies">BOOKERZ</button>
+
+        <div class="search">
+            <span class="search-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+                </svg>
+            </span>
+            <input type="search" id="searchInput" placeholder="Search movie" autocomplete="off" aria-label="Search movies">
+        </div>
+
+        <div class="topbar-right">
+            <span class="place">Bookerz Cineplex</span>
+            <button type="button" class="signin" data-nav="bookings">MY TICKETS <span class="badge" id="bookingCount" hidden>0</span></button>
+            <button type="button" class="hamburger" id="menuBtn" aria-label="Menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </div>
+    <nav class="drawer" id="drawer" hidden>
+        <button type="button" data-nav="movies">Now Showing</button>
+        <button type="button" data-nav="bookings">My Tickets</button>
+    </nav>
+</header>
+
+<main id="main">
+
+    <!-- ============================= Home ============================= -->
+    <section class="view is-active" id="view-movies">
+
+        <div class="hero" id="hero">
+            <div class="hero-slides" id="heroSlides"></div>
+            <button class="hero-arrow prev" type="button" id="heroPrev" aria-label="Previous">
+                <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 4L7 12l8 8"/></svg>
+            </button>
+            <button class="hero-arrow next" type="button" id="heroNext" aria-label="Next">
+                <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 4l8 8-8 8"/></svg>
+            </button>
+            <div class="hero-dots" id="heroDots"></div>
+        </div>
+
+        <section class="band reveal">
+            <div class="band-head">
+                <span class="band-bar"></span>
+                <h2>Now Showing</h2>
+            </div>
+            <div class="poster-grid" id="movieGrid"></div>
+            <p class="empty" id="moviesEmpty" hidden>No films match that search.</p>
+        </section>
+
+        <section class="band trailers-band reveal">
+            <div class="band-head">
+                <span class="band-bar"></span>
+                <h2>Trailers</h2>
+            </div>
+            <div class="trailer-rail">
+                <button class="rail-arrow prev" type="button" id="trailerPrev" aria-label="Previous">
+                    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 4L7 12l8 8"/></svg>
+                </button>
+                <div class="trailer-track" id="trailerTrack"></div>
+                <button class="rail-arrow next" type="button" id="trailerNext" aria-label="Next">
+                    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 4l8 8-8 8"/></svg>
+                </button>
+            </div>
+        </section>
+    </section>
+
+    <!-- ========================== Movie detail ======================== -->
+    <section class="view" id="view-detail">
+        <button class="back" type="button" data-nav="movies">← All films</button>
+
+        <div class="detail" id="detailBody"></div>
+
+        <div class="booking-bar" id="bookingBar"></div>
+
+        <div class="day-block" id="dayBlocks"></div>
+    </section>
+
+    <!-- ============================ Seats ============================= -->
+    <section class="view" id="view-seats">
+        <div class="now-booking" id="nowBooking"></div>
+
+        <div class="hall">
+            <div class="hall-left">
+                <div class="view-toggle" role="group" aria-label="Auditorium view">
+                    <button type="button" id="view3dBtn" class="is-active">3D view</button>
+                    <button type="button" id="viewFlatBtn">Flat view</button>
+                </div>
+                <div class="stage">
+                    <div class="stage-inner">
+                        <div class="screen-wrap">
+                            <div class="screen-shape"></div>
+                            <div class="screen-label" id="screenLabel">SCREEN</div>
+                        </div>
+                        <div class="seat-rows" id="seatRows"></div>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="hall-side">
+                <h3 class="side-title">Seats you can choose from</h3>
+                <ul class="tier-legend" id="tierLegend"></ul>
+
+                <div class="side-summary">
+                    <p class="chosen" id="selectedSummary">No seats selected yet.</p>
+                    <div class="side-total"><span>Total</span><strong id="totalAmount">$0.00</strong></div>
+                    <label class="field">
+                        <span>Name on booking</span>
+                        <input type="text" id="customerName" maxlength="60" placeholder="Your name" autocomplete="name">
+                    </label>
+                    <button class="book-now" id="bookBtn" type="button" disabled>Book Now</button>
+                    <p class="error" id="bookError" hidden></p>
+                </div>
+                <button class="back light" type="button" id="backToDetail">← Back to showtimes</button>
+            </aside>
+        </div>
+    </section>
+
+    <!-- ============================ Ticket ============================ -->
+    <section class="view" id="view-confirm">
+        <div id="ticketHost"></div>
+        <div class="confirm-actions">
+            <button class="ghost-btn" type="button" data-nav="movies">Book another</button>
+            <button class="book-now inline" type="button" data-nav="bookings">My tickets</button>
+        </div>
+    </section>
+
+    <!-- ========================== My tickets ========================== -->
+    <section class="view" id="view-bookings">
+        <div class="band-head standalone">
+            <span class="band-bar"></span>
+            <h2>My Tickets</h2>
+        </div>
+        <div class="ticket-list" id="bookingList"></div>
+        <p class="empty" id="bookingsEmpty" hidden>
+            No tickets yet. <button class="linklike" type="button" data-nav="movies">Browse films →</button>
+        </p>
+    </section>
+
+    <div class="loading" id="loading" hidden><span class="spinner"></span> Loading…</div>
+    <p class="error page-error" id="pageError" hidden></p>
+
+</main>
+
+<footer class="footer">
+    <span>xxxxx-xxxxx</span>
+    <span>support@moviebookerz.com</span>
+    <span class="spacer"></span>
+    <span>Stay Connected</span>
+    <span class="socials"><i></i><i></i><i></i></span>
+</footer>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>

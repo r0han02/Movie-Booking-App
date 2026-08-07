@@ -1,0 +1,153 @@
+# MovieBookerz
+
+A cinema seat-booking website: browse films, pick a showtime, choose seats on a
+visual seat map, and get a printed-style ticket with a scannable QR code.
+
+Spring Boot 3.2.5 REST backend + a vanilla-JS frontend. No database, no build
+step for the frontend, no external network calls at runtime.
+
+The interface follows a supplied design concept: near-black and red, italic
+section headings, a hero carousel over the film list, a cream seat-selection
+panel in deliberate contrast to the dark site, and a notched cream ticket with a
+QR stub.
+
+Five pages: **home** (hero carousel, Now Showing grid, trailer rail),
+**film detail** (credits, rating, languages, theatre and 2D/3D pickers,
+showtimes grouped by day), **seat selection**, **ticket**, and **my tickets**.
+
+
+## Motion and 3D
+
+The interface is built in real CSS 3D — `perspective` and `transform`, not
+faked with drop shadows.
+
+- **The auditorium is a 3D scene.** The stage is raked back 26°, the screen sits
+  deepest with light spilling off it, and each row is pushed further forward in
+  Z so the back rows rise toward you like stadium seating. Seats lift out of the
+  plane on hover and pop on selection.
+- **Posters tilt toward the pointer**, with the title floating above the artwork
+  on its own Z plane and a sheen that tracks the cursor.
+- **The hero is a coverflow** — slides swing in from depth while the outgoing one
+  swings away on the opposite axis, over a slow Ken Burns drift with parallax.
+- **The ticket flips in** and then follows the pointer like held card stock.
+- Grids, rows and lists stagger their entrances; sections reveal on scroll.
+
+Two deliberate constraints:
+
+**A flat view is a first-class option.** A raked grid looks right but makes
+individual seats harder to aim at, so the seat page has a 3D / Flat toggle and
+remembers the choice.
+
+**`prefers-reduced-motion` is honoured properly.** If the OS asks for reduced
+motion, the pointer-tilt and parallax handlers are never attached, the
+auditorium defaults to flat, and animations are cut to near-zero — the site
+stays completely usable, just still.
+
+The seat total is written immediately and then pulsed, never counted up, so the
+figure on screen is always the real one.
+
+
+## Running it
+
+Requires **JDK 17+** (the project targets 21). Maven comes from the wrapper, so
+you do not need Maven installed.
+
+```
+./mvnw spring-boot:run           # macOS / Linux
+.\mvnw.cmd spring-boot:run       # Windows
+```
+
+Then open <http://localhost:8080>.
+
+To build a self-contained jar instead:
+
+```
+.\mvnw.cmd clean package
+java -jar target\MovieBookerz-1.0-SNAPSHOT.jar
+```
+
+> If a build fails with *"release version 21 not supported"*, the shell picked
+> up an older JRE. Point `JAVA_HOME` at a JDK 17+ install and retry — on this
+> machine the `java` on `PATH` is a Java 8 JRE while `JAVA_HOME` is JDK 21, and
+> Maven follows `JAVA_HOME`.
+
+
+## State is in-memory
+
+Everything lives in `MovieStore` and resets when the process restarts — the same
+behaviour the original console app had. There is no database.
+
+On startup it seeds the four films from the original console app (Inception,
+Avengers: Endgame, Interstellar, The Dark Knight) with 15 showtimes between
+them, each in 2D or 3D.
+
+Every showtime owns its own auditorium: 11 rows (A–K) of 12, laid out as a
+10-seat main block plus a 2-seat side block across an aisle — 132 seats. Rows
+are banded into the four tiers from the design:
+
+| Rows    | Tier    | Multiplier |
+|---------|---------|------------|
+| A–F     | Regular | 1.0×       |
+| G, K    | Club    | 1.3×       |
+| H       | Lounge  | 1.6×       |
+| I–J     | VIP     | 2.0×       |
+
+A seat's price is `movie base price × showtime multiplier × seat tier`, so
+matinees are cheaper and prime-time VIP rows cost the most.
+
+The first screening of each film is pre-booked down to exactly the seats-left
+figure the console app shipped with (10, 8, 12 and 15), as a nod to where this
+came from.
+
+
+## Identity
+
+There is no login. The browser generates a UUID into `localStorage` and sends it
+as the `X-Customer-Id` header; that is what scopes "My Tickets" and what
+authorises a cancellation — including fetching a ticket's QR code. Clearing site
+data loses access to your tickets.
+
+
+## API
+
+| Method   | Path                        | Notes                                       |
+|----------|-----------------------------|---------------------------------------------|
+| `GET`    | `/api/movies?q=&genre=`     | List with optional search / genre filter    |
+| `GET`    | `/api/genres`               | Distinct genres (API-only; no UI uses it)   |
+| `GET`    | `/api/movies/{id}`          | Film detail plus its showtimes              |
+| `GET`    | `/api/showtimes/{id}/seats` | Full seat map with per-seat pricing         |
+| `POST`   | `/api/bookings`             | Book seats → ticket with reference           |
+| `GET`    | `/api/bookings`             | Tickets for this `X-Customer-Id`             |
+| `GET`    | `/api/bookings/{id}/qr.png` | PNG QR code for the ticket stub              |
+| `DELETE` | `/api/bookings/{id}`        | Cancel and release the seats                 |
+
+Errors come back as JSON — `400` invalid input, `404` unknown id, `409` a seat
+was taken first.
+
+Booking is a single transaction: seats are re-checked for availability *inside*
+the lock in `MovieStore.book`, so two simultaneous requests for the same seat
+give one success and one `409` rather than a double booking. Either every
+requested seat is reserved or none is.
+
+The QR code on the ticket stub is a real, scannable code — generated server-side
+with zxing (the only added dependency) and carrying the reference, film, screen,
+showtime and seats. It is not decorative.
+
+
+## Layout
+
+```
+src/main/java/com/moviebookerz/
+    MovieBookerzApplication.java   entry point
+    model/                         Movie, Showtime, Seat, SeatTier, Booking
+    service/MovieStore.java        all state + booking/cancel logic
+    web/                           controllers, DTO mapping, error handling
+    web/QrCodes.java               ticket QR rendering
+src/main/resources/
+    application.properties
+    static/                        index.html, styles.css, app.js
+```
+
+`Movie Booker/` holds the original console app this grew out of. It is outside
+the Maven source tree and takes no part in the build; run it separately with
+`javac MovieBookingSystem.java && java MovieBookingSystem` if you want it.
